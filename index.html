@@ -1,0 +1,1688 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0f172a" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Investissements" />
+  <title>Mes Investissements — Patrimoine, Fiscalité & Immobilier</title>
+
+  <!-- Police Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+      -webkit-tap-highlight-color: transparent;
+      padding-bottom: env(safe-area-inset-bottom, 24px);
+    }
+
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+    @keyframes slideUp {
+      from { transform: translateY(100%); opacity: 0.5; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+    .animate-slide-up {
+      animation: slideUp 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 6px;
+      border-radius: 9999px;
+      background: #e2e8f0;
+      outline: none;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: #4f46e5;
+      cursor: pointer;
+      box-shadow: 0 2px 6px rgba(79, 70, 229, 0.4);
+      border: 2px solid #ffffff;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col items-center selection:bg-indigo-100">
+
+  <!-- Conteneur principal format mobile/tablette -->
+  <div class="w-full max-w-lg min-h-screen bg-slate-50 flex flex-col shadow-sm relative pb-24">
+
+    <!-- ================================================================= -->
+    <!-- EN-TÊTE & TABLEAU DE BORD (KPI + TOGGLE BRUT / NET)               -->
+    <!-- ================================================================= -->
+    <header class="sticky top-0 z-20 bg-slate-900 text-white px-4 pt-4 pb-4 rounded-b-3xl shadow-md">
+      <div class="flex items-center justify-between gap-2">
+        <div class="min-w-0">
+          <p class="text-[10px] font-medium text-slate-400 uppercase tracking-wider">Patrimoine Financier & Immo</p>
+          <h1 class="text-lg font-bold tracking-tight truncate">Mes Investissements</h1>
+        </div>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <!-- Export CSV -->
+          <button onclick="exportToCSV()" title="Exporter en CSV"
+            class="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 active:scale-95 transition text-emerald-400 flex items-center gap-1 text-xs font-medium">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+            </svg>
+          </button>
+
+          <!-- Import CSV -->
+          <label title="Importer un CSV"
+            class="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 active:scale-95 transition text-indigo-300 flex items-center gap-1 text-xs font-medium cursor-pointer">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
+            </svg>
+            <input type="file" accept=".csv" onchange="importFromCSV(event)" class="hidden" />
+          </label>
+
+          <!-- Options -->
+          <button onclick="openModal('optionsModal')" title="Options & installation"
+            class="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 active:scale-95 transition text-slate-200">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 6v.01M12 12v.01M12 18v.01" />
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Sélecteur VUE BRUTE / VUE NETTE D'IMPÔT -->
+      <div class="mt-3 flex items-center justify-between bg-slate-800/90 p-1 rounded-xl border border-slate-700/70">
+        <button onclick="setTaxView('gross')" id="toggleGross"
+          class="flex-1 py-1.5 rounded-lg text-xs font-semibold transition bg-indigo-600 text-white shadow-xs">
+          Vue Brute
+        </button>
+        <button onclick="setTaxView('net')" id="toggleNet"
+          class="flex-1 py-1.5 rounded-lg text-xs font-semibold transition text-slate-300 hover:text-white">
+          Vue Nette d'impôt
+        </button>
+      </div>
+
+      <!-- CARTE KPI PRINCIPALE -->
+      <div class="mt-3 bg-gradient-to-br from-indigo-600 to-violet-700 rounded-2xl p-3.5 shadow-inner border border-indigo-400/30">
+        <div class="flex justify-between items-start gap-2">
+          <div class="min-w-0">
+            <span class="text-[11px] font-medium text-indigo-100">Patrimoine net réel (Équité)</span>
+            <div id="kpiNetEquity" class="text-2xl font-extrabold tracking-tight mt-0.5 truncate">0 €</div>
+            <div class="flex items-center gap-1.5 mt-0.5 text-[11px] flex-wrap">
+              <span class="text-indigo-200">Valeur : <strong id="kpiCurrentTotal" class="text-white">0 €</strong></span>
+              <span class="text-indigo-300">•</span>
+              <span class="text-indigo-200">Investi : <strong id="kpiInvestedTotal" class="text-white">0 €</strong></span>
+              <span id="kpiGainBadge" class="px-1.5 py-0.5 rounded-md font-semibold text-[10px] bg-white/15 text-white">+0%</span>
+            </div>
+          </div>
+          <div class="text-right shrink-0">
+            <span id="kpiRateLabel" class="text-[10px] font-medium text-indigo-200 block">Rendement brut</span>
+            <div id="kpiWeightedRate" class="text-xl font-extrabold text-white">0,00 %</div>
+            <span class="text-[10px] text-indigo-200 block">Impôt moy. : <strong id="kpiWeightedTax" class="text-amber-200">0,0%</strong></span>
+          </div>
+        </div>
+
+        <!-- Détail Gain estimé + CRD total -->
+        <div class="grid grid-cols-3 gap-2 mt-3 pt-2.5 border-t border-indigo-400/30 text-[11px]">
+          <div class="bg-slate-950/25 rounded-xl p-2">
+            <div class="text-indigo-100 truncate">Gain / an <span id="kpiGainModeTag" class="opacity-80">(brut)</span></div>
+            <div id="kpiAnnualGain" class="font-bold text-xs text-white mt-0.5 truncate">0 €</div>
+          </div>
+          <div class="bg-slate-950/25 rounded-xl p-2">
+            <div class="text-indigo-100 truncate">Éq. / mois</div>
+            <div id="kpiMonthlyGain" class="font-bold text-xs text-emerald-300 mt-0.5 truncate">0 €</div>
+          </div>
+          <div class="bg-slate-950/25 rounded-xl p-2">
+            <div class="text-indigo-100 truncate">CRD Prêts</div>
+            <div id="kpiTotalCRD" class="font-bold text-xs text-rose-200 mt-0.5 truncate">0 €</div>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- ================================================================= -->
+    <!-- CONTENU PRINCIPAL                                                 -->
+    <!-- ================================================================= -->
+    <main class="flex-1 px-4 pt-4 space-y-4">
+
+      <!-- ONGLET 1 : PORTEFEUILLE -->
+      <section id="viewPortfolio" class="space-y-3.5">
+        <div class="flex gap-2">
+          <div class="relative flex-1">
+            <svg class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+            </svg>
+            <input type="text" id="searchInput" oninput="renderPortfolio()" placeholder="Rechercher actif, plateforme..."
+              class="w-full pl-9 pr-3 py-2.5 bg-white border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 transition" />
+          </div>
+          <select id="sortSelect" onchange="renderPortfolio()" aria-label="Trier par"
+            class="bg-white border border-slate-200 rounded-xl px-2.5 py-2.5 text-xs font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+            <option value="value_desc">Valeur ↓</option>
+            <option value="equity_desc">Équité ↓</option>
+            <option value="rate_desc">Taux ↓</option>
+            <option value="name_asc">Nom (A-Z)</option>
+          </select>
+        </div>
+
+        <div class="flex items-center justify-between text-xs text-slate-500 px-0.5">
+          <div class="flex items-center gap-1 bg-slate-200/70 p-1 rounded-xl">
+            <button onclick="setStatusFilter('ALL')" data-status="ALL" class="status-tab px-3 py-1 rounded-lg font-medium transition bg-white text-slate-900 shadow-xs">Tous</button>
+            <button onclick="setStatusFilter('Actif')" data-status="Actif" class="status-tab px-3 py-1 rounded-lg font-medium transition text-slate-600">Actifs</button>
+            <button onclick="setStatusFilter('Clôturé')" data-status="Clôturé" class="status-tab px-3 py-1 rounded-lg font-medium transition text-slate-600">Clôturés</button>
+          </div>
+          <span id="itemsCountLabel" class="font-medium">0 ligne</span>
+        </div>
+
+        <div id="investmentsListContainer" class="space-y-3"></div>
+      </section>
+
+      <!-- ONGLET 2 : RÉPARTITION -->
+      <section id="viewBreakdown" class="hidden space-y-4">
+        <div class="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-xs">
+          <div class="flex p-1 bg-slate-100 rounded-xl mb-4">
+            <button onclick="setBreakdownMode('category')" id="btnBreakCat"
+              class="flex-1 py-2 text-xs font-semibold rounded-lg transition bg-white text-slate-900 shadow-xs">
+              Par classe d'actif
+            </button>
+            <button onclick="setBreakdownMode('platform')" id="btnBreakPlat"
+              class="flex-1 py-2 text-xs font-semibold rounded-lg transition text-slate-500">
+              Par plateforme / compte
+            </button>
+          </div>
+
+          <div class="flex items-center justify-between mb-3">
+            <h2 id="breakdownTitle" class="font-bold text-slate-800 text-sm">Répartition par classe d'actif</h2>
+            <span class="text-xs text-slate-400">Valeur brute active</span>
+          </div>
+
+          <div id="breakdownContainer" class="space-y-3.5"></div>
+        </div>
+
+        <!-- Résumé Fiscalité & Cash-flow immo -->
+        <div class="grid grid-cols-2 gap-3">
+          <div class="bg-indigo-50 border border-indigo-100 rounded-2xl p-3.5">
+            <p class="text-[11px] font-medium text-indigo-700">Versements DCA / mois</p>
+            <p id="summaryMonthlyDCA" class="text-lg font-extrabold text-indigo-950 mt-0.5">0 €</p>
+            <span id="summaryAnnualDCA" class="text-[11px] text-indigo-600">0 € / an</span>
+          </div>
+          <div class="bg-emerald-50 border border-emerald-100 rounded-2xl p-3.5">
+            <p class="text-[11px] font-medium text-emerald-700">Cash-flow immo / mois</p>
+            <p id="summaryImmoCashflow" class="text-lg font-extrabold text-emerald-950 mt-0.5">0 €</p>
+            <span id="summaryImmoCRD" class="text-[11px] text-emerald-700">CRD : 0 €</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- ONGLET 3 : PROJECTION (INTÉRÊTS COMPOSÉS) -->
+      <section id="viewProjection" class="hidden space-y-4">
+        <div class="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-xs space-y-4">
+          <div class="flex items-center justify-between">
+            <div>
+              <h2 class="font-bold text-slate-900 text-base">Simulateur de projection</h2>
+              <p id="projTaxModeNote" class="text-[11px] text-indigo-600 font-medium">Calculé en vue brute</p>
+            </div>
+            <span id="projHorizonBadge" class="px-2.5 py-1 rounded-full bg-indigo-100 text-indigo-700 text-xs font-bold">10 ans</span>
+          </div>
+
+          <div>
+            <input type="range" id="projYearsSlider" min="1" max="30" value="10" oninput="renderProjection()" class="w-full" />
+            <div class="flex justify-between gap-1.5 mt-2.5">
+              <button onclick="setProjectionYears(5)" class="flex-1 py-1.5 text-xs font-semibold rounded-lg bg-slate-100 hover:bg-indigo-100 text-slate-700 hover:text-indigo-700 transition">5 ans</button>
+              <button onclick="setProjectionYears(10)" class="flex-1 py-1.5 text-xs font-semibold rounded-lg bg-slate-100 hover:bg-indigo-100 text-slate-700 hover:text-indigo-700 transition">10 ans</button>
+              <button onclick="setProjectionYears(15)" class="flex-1 py-1.5 text-xs font-semibold rounded-lg bg-slate-100 hover:bg-indigo-100 text-slate-700 hover:text-indigo-700 transition">15 ans</button>
+              <button onclick="setProjectionYears(20)" class="flex-1 py-1.5 text-xs font-semibold rounded-lg bg-slate-100 hover:bg-indigo-100 text-slate-700 hover:text-indigo-700 transition">20 ans</button>
+              <button onclick="setProjectionYears(25)" class="flex-1 py-1.5 text-xs font-semibold rounded-lg bg-slate-100 hover:bg-indigo-100 text-slate-700 hover:text-indigo-700 transition">25 ans</button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-3 pt-1">
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-600 mb-1">Taux annuel utilisé (%)</label>
+              <input type="number" id="projRateInput" step="0.1" min="0" max="50" oninput="renderProjection()"
+                class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm font-bold text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-600 mb-1">Versement / mois (€)</label>
+              <input type="number" id="projMonthlyInput" step="10" min="0" oninput="renderProjection()"
+                class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm font-bold text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            </div>
+          </div>
+
+          <div class="bg-gradient-to-br from-slate-900 to-slate-800 rounded-2xl p-4 text-white space-y-3">
+            <div>
+              <span class="text-xs text-slate-400">Capital net projeté estimé</span>
+              <div id="projFinalValue" class="text-3xl font-extrabold tracking-tight text-white mt-0.5">0 €</div>
+            </div>
+            <div class="grid grid-cols-2 gap-3 pt-2.5 border-t border-slate-700 text-xs">
+              <div>
+                <span class="text-slate-400 block">Total investi (cumulé)</span>
+                <strong id="projTotalContributed" class="text-sm text-indigo-300">0 €</strong>
+              </div>
+              <div>
+                <span class="text-slate-400 block">Intérêts composés</span>
+                <strong id="projTotalInterest" class="text-sm text-emerald-400">+0 €</strong>
+              </div>
+            </div>
+          </div>
+
+          <div>
+            <div class="flex items-center justify-between text-[11px] text-slate-500 mb-1.5">
+              <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-indigo-600 inline-block"></span> Capital total</span>
+              <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-slate-300 inline-block"></span> Versements cumulés</span>
+            </div>
+            <div id="projChartWrapper" class="w-full h-44 bg-slate-50 rounded-xl border border-slate-200/70 p-2 overflow-hidden"></div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- BARRE DE NAVIGATION INFÉRIEURE -->
+    <nav class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-lg bg-white/95 backdrop-blur-md border-t border-slate-200 px-4 py-2 flex items-center justify-around z-30">
+      <button onclick="switchTab('portfolio')" id="navPortfolio" class="flex flex-col items-center gap-1 text-indigo-600 font-semibold text-xs py-1 px-4 rounded-xl transition">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z" />
+        </svg>
+        <span>Portefeuille</span>
+      </button>
+
+      <button onclick="switchTab('breakdown')" id="navBreakdown" class="flex flex-col items-center gap-1 text-slate-400 hover:text-slate-600 font-medium text-xs py-1 px-4 rounded-xl transition">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M11 3.055A9.001 9.001 0 1020.945 13H11V3.055z" />
+          <path stroke-linecap="round" stroke-linejoin="round" d="M20.488 9H15V3.512A9.025 9.025 0 0120.488 9z" />
+        </svg>
+        <span>Répartition</span>
+      </button>
+
+      <button onclick="switchTab('projection')" id="navProjection" class="flex flex-col items-center gap-1 text-slate-400 hover:text-slate-600 font-medium text-xs py-1 px-4 rounded-xl transition">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6" />
+        </svg>
+        <span>Projection</span>
+      </button>
+    </nav>
+
+    <!-- BOUTON FLOTTANT "+" AJOUTER -->
+    <button onclick="openInvestmentForm()" title="Ajouter un investissement"
+      class="fixed bottom-20 right-5 sm:right-[calc(50%-14.5rem)] z-30 w-14 h-14 rounded-2xl bg-indigo-600 hover:bg-indigo-700 active:scale-95 text-white shadow-lg shadow-indigo-600/35 flex items-center justify-center transition">
+      <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+      </svg>
+    </button>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODALE 1 : AJOUT / ÉDITION D'UN INVESTISSEMENT (+ MODULE IMMO)        -->
+  <!-- ===================================================================== -->
+  <div id="investmentModal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-xs flex items-end sm:items-center justify-center">
+    <div class="bg-white w-full max-w-lg rounded-t-3xl sm:rounded-3xl p-5 shadow-2xl max-h-[92vh] overflow-y-auto animate-slide-up">
+      <div class="flex items-center justify-between pb-3 border-b border-slate-100 sticky top-0 bg-white z-10">
+        <h2 id="formModalTitle" class="text-lg font-bold text-slate-900">Nouvel investissement</h2>
+        <button onclick="closeModal('investmentModal')" class="p-2 rounded-xl bg-slate-100 text-slate-500 hover:bg-slate-200">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <form id="investmentForm" onsubmit="saveInvestment(event)" class="space-y-3.5 mt-4">
+        <input type="hidden" id="fieldId" />
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Nom de l'actif *</label>
+          <input type="text" id="fieldName" required placeholder="Ex : ETF MSCI World, Appartement T2..."
+            class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Plateforme / Compte / Banque *</label>
+          <input type="text" id="fieldPlatform" required placeholder="Ex : BoursoBank PEA, Banque Populaire..."
+            class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Classe d'actif *</label>
+            <select id="fieldCategory" onchange="toggleImmoSection()"
+              class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
+              <option value="Actions/ETF">📈 Actions/ETF</option>
+              <option value="Immobilier/SCPI">🏢 Immobilier/SCPI</option>
+              <option value="Fonds euros / Livrets">🛡️ Fonds euros / Livrets</option>
+              <option value="Obligations">📜 Obligations</option>
+              <option value="Crypto">🪙 Crypto</option>
+              <option value="Autre">📦 Autre</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Statut *</label>
+            <select id="fieldStatus"
+              class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
+              <option value="Actif">Actif</option>
+              <option value="Clôturé">Clôturé</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Montant investi (€) *</label>
+            <input type="number" id="fieldInvested" step="0.01" min="0" required placeholder="10000"
+              class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-semibold focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Valeur actuelle (€)</label>
+            <input type="number" id="fieldCurrentValue" step="0.01" min="0" placeholder="Optionnel"
+              class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-3 gap-2.5">
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-700 mb-1">Taux brut (%)*</label>
+            <input type="number" id="fieldRate" step="0.01" min="0" max="100" required placeholder="7.0"
+              class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-semibold focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-700 mb-1">Imposition (%)*</label>
+            <input type="number" id="fieldTaxRate" step="0.1" min="0" max="100" required placeholder="17.2"
+              class="w-full px-3 py-2.5 bg-amber-50/70 border border-amber-200 rounded-xl text-sm font-semibold text-amber-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-amber-500" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-700 mb-1">DCA / mois (€)</label>
+            <input type="number" id="fieldMonthlyDCA" step="0.01" min="0" placeholder="200"
+              class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+        </div>
+
+        <!-- =============================================================== -->
+        <!-- SECTION DÉDIÉE IMMOBILIER & LOCATIF (CONDITIONNELLE)            -->
+        <!-- =============================================================== -->
+        <div id="immoSection" class="hidden space-y-3.5 pt-3 border-t border-emerald-200 bg-emerald-50/40 -mx-2 px-3.5 py-3.5 rounded-2xl">
+          <div class="flex items-center justify-between">
+            <h3 class="text-sm font-bold text-emerald-950 flex items-center gap-1.5">
+              <span>🏢</span> Détails Immobilier & Locatif
+            </h3>
+            <span class="text-[10px] font-semibold text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded-md">Optionnel</span>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-700 mb-1">Apport personnel (€)</label>
+              <input type="number" id="fieldApport" step="0.01" min="0" placeholder="20000"
+                class="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-700 mb-1">Notaire / travaux (€)</label>
+              <input type="number" id="fieldFees" step="0.01" min="0" placeholder="12000"
+                class="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-700 mb-1">Loyer mensuel (€)</label>
+              <input type="number" id="fieldRent" step="0.01" min="0" placeholder="750"
+                class="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-700 mb-1">Charges non récup. (€/mois)</label>
+              <input type="number" id="fieldCharges" step="0.01" min="0" placeholder="120"
+                class="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+            </div>
+          </div>
+
+          <!-- Gestion multi-prêts -->
+          <div class="pt-1 space-y-2.5">
+            <div class="flex items-center justify-between">
+              <label class="text-xs font-bold text-slate-800">Prêts associés</label>
+              <button type="button" onclick="addLoanToForm()"
+                class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-semibold transition">
+                + Ajouter un prêt
+              </button>
+            </div>
+            <div id="loansFormContainer" class="space-y-2.5"></div>
+          </div>
+        </div>
+
+        <div class="flex gap-2.5 pt-2">
+          <button type="button" id="btnDeleteInvestment" onclick="askDeleteConfirmation()"
+            class="hidden px-4 py-3 rounded-xl bg-rose-50 text-rose-600 font-semibold text-sm hover:bg-rose-100 transition">
+            Supprimer
+          </button>
+          <button type="submit"
+            class="flex-1 py-3 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm shadow-md shadow-indigo-600/20 transition">
+            Enregistrer
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODALE 2 : TABLEAU D'AMORTISSEMENT (AUTOMATIQUE OU IMPORT CSV)        -->
+  <!-- ===================================================================== -->
+  <div id="amortModal" class="fixed inset-0 z-[60] hidden bg-slate-900/70 backdrop-blur-xs flex items-end sm:items-center justify-center">
+    <div class="bg-white w-full max-w-lg rounded-t-3xl sm:rounded-3xl p-5 shadow-2xl max-h-[90vh] flex flex-col animate-slide-up">
+      <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+        <div>
+          <h2 id="amortTitle" class="text-base font-bold text-slate-900">Tableau d'amortissement</h2>
+          <p id="amortSubtitle" class="text-[11px] text-slate-500"></p>
+        </div>
+        <button onclick="closeModal('amortModal')" class="p-2 rounded-xl bg-slate-100 text-slate-500 hover:bg-slate-200">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <!-- Résumé rapide à ce jour -->
+      <div class="grid grid-cols-3 gap-2 my-3 text-center">
+        <div class="bg-slate-50 border border-slate-200 rounded-xl p-2">
+          <span class="text-[10px] text-slate-500 block">Mensualité</span>
+          <strong id="amortMonthly" class="text-xs font-extrabold text-slate-900">0 €</strong>
+        </div>
+        <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-2">
+          <span class="text-[10px] text-emerald-700 block">Remboursé</span>
+          <strong id="amortPaid" class="text-xs font-extrabold text-emerald-900">0 €</strong>
+        </div>
+        <div class="bg-rose-50 border border-rose-200 rounded-xl p-2">
+          <span class="text-[10px] text-rose-700 block">Restant dû</span>
+          <strong id="amortCRD" class="text-xs font-extrabold text-rose-900">0 €</strong>
+        </div>
+      </div>
+
+      <!-- Bascule Vue Annuelle / Mensuelle + Import CSV banque -->
+      <div class="flex items-center justify-between gap-2 mb-3">
+        <div class="flex bg-slate-100 p-1 rounded-xl">
+          <button onclick="setAmortView('yearly')" id="btnAmortYearly" class="px-3 py-1 text-[11px] font-semibold rounded-lg bg-white text-slate-900 shadow-xs">Annuel</button>
+          <button onclick="setAmortView('monthly')" id="btnAmortMonthly" class="px-3 py-1 text-[11px] font-semibold rounded-lg text-slate-500">Mensuel</button>
+        </div>
+
+        <div class="flex items-center gap-1.5">
+          <button id="btnClearCustomAmort" onclick="clearCustomAmortization()" class="hidden px-2 py-1.5 text-[10px] font-semibold text-rose-600 bg-rose-50 rounded-lg">
+            Réinitialiser
+          </button>
+          <label class="px-2.5 py-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-[11px] font-semibold cursor-pointer">
+            Import CSV banque
+            <input type="file" accept=".csv" onchange="importAmortizationCSV(event)" class="hidden" />
+          </label>
+        </div>
+      </div>
+
+      <div id="amortSourceBadge" class="hidden text-[10px] text-indigo-700 bg-indigo-50 border border-indigo-100 rounded-lg px-2.5 py-1 mb-2">
+        Source : tableau bancaire CSV importé manuellement
+      </div>
+
+      <!-- Tableau scrollable -->
+      <div class="flex-1 overflow-y-auto border border-slate-200 rounded-xl">
+        <table class="w-full text-[11px] text-left">
+          <thead class="bg-slate-100 text-slate-600 sticky top-0">
+            <tr>
+              <th class="px-2.5 py-2 font-semibold">Période</th>
+              <th class="px-2 py-2 font-semibold text-right">Capital</th>
+              <th class="px-2 py-2 font-semibold text-right">Intérêts</th>
+              <th class="px-2.5 py-2 font-semibold text-right">Restant dû</th>
+            </tr>
+          </thead>
+          <tbody id="amortTableBody" class="divide-y divide-slate-100"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODALE 3 : CONFIRMATION DE SUPPRESSION -->
+  <div id="confirmDeleteModal" class="fixed inset-0 z-[60] hidden bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white w-full max-w-sm rounded-3xl p-5 shadow-2xl space-y-4">
+      <h3 class="text-base font-bold text-slate-900">Supprimer cet investissement ?</h3>
+      <p class="text-xs text-slate-600">Cette action supprimera la ligne et ses prêts associés de votre téléphone.</p>
+      <div class="flex gap-2.5">
+        <button onclick="closeModal('confirmDeleteModal')" class="flex-1 py-2.5 rounded-xl bg-slate-100 text-slate-700 font-semibold text-sm">Annuler</button>
+        <button onclick="confirmDeleteInvestment()" class="flex-1 py-2.5 rounded-xl bg-rose-600 text-white font-semibold text-sm">Supprimer</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODALE 4 : OPTIONS & GUIDE -->
+  <div id="optionsModal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-xs flex items-end sm:items-center justify-center">
+    <div class="bg-white w-full max-w-lg rounded-t-3xl sm:rounded-3xl p-5 shadow-2xl animate-slide-up space-y-4">
+      <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+        <h2 class="text-lg font-bold text-slate-900">Options & Données</h2>
+        <button onclick="closeModal('optionsModal')" class="p-2 rounded-xl bg-slate-100 text-slate-500 hover:bg-slate-200">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <p class="text-xs text-slate-600 leading-relaxed">
+        Toutes vos données (investissements, fiscalité, biens immobiliers, prêts et tableaux d'amortissement) sont sauvegardées <strong>localement sur votre téléphone</strong> (`localStorage`). L'export CSV inclut l'ensemble des colonnes et données immobilières.
+      </p>
+
+      <div class="p-3 rounded-2xl bg-slate-50 border border-slate-200 text-xs">
+        <div class="font-bold text-slate-900 mb-1">📲 Installer sur l'écran d'accueil</div>
+        <p class="text-slate-600">
+          <strong>iOS (Safari) :</strong> Partager → Sur l'écran d'accueil.<br/>
+          <strong>Android (Chrome) :</strong> Menu ⋮ → Ajouter à l'écran d'accueil.
+        </p>
+      </div>
+
+      <div class="pt-2 border-t border-slate-100 flex items-center justify-between">
+        <button onclick="resetDemoData()" class="text-xs font-medium text-indigo-600 hover:underline">Charger les exemples</button>
+        <button onclick="clearAllData()" class="text-xs font-medium text-rose-600 hover:underline">Tout effacer (liste vide)</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST -->
+  <div id="toast" class="fixed top-5 left-1/2 -translate-x-1/2 z-[70] hidden bg-slate-900 text-white text-xs font-medium px-4 py-2.5 rounded-full shadow-lg">
+    Message
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- LOGIQUE JAVASCRIPT                                                    -->
+  <!-- ===================================================================== -->
+  <script>
+    const STORAGE_KEY = 'mes_investissements_v2';
+
+    const CATEGORIES_META = {
+      'Actions/ETF':           { emoji: '📈', badge: 'bg-indigo-100 text-indigo-800', bar: 'bg-indigo-500' },
+      'Immobilier/SCPI':       { emoji: '🏢', badge: 'bg-emerald-100 text-emerald-800', bar: 'bg-emerald-500' },
+      'Fonds euros / Livrets': { emoji: '🛡️', badge: 'bg-blue-100 text-blue-800', bar: 'bg-blue-500' },
+      'Obligations':           { emoji: '📜', badge: 'bg-cyan-100 text-cyan-800', bar: 'bg-cyan-500' },
+      'Crypto':                { emoji: '🪙', badge: 'bg-amber-100 text-amber-800', bar: 'bg-amber-500' },
+      'Autre':                 { emoji: '📦', badge: 'bg-slate-200 text-slate-800', bar: 'bg-slate-500' }
+    };
+
+    const PLATFORM_COLORS = ['bg-indigo-500', 'bg-emerald-500', 'bg-blue-500', 'bg-purple-500', 'bg-amber-500', 'bg-rose-500', 'bg-cyan-500'];
+
+    const DEMO_INVESTMENTS = [
+      {
+        id: 'INV-01', name: 'ETF MSCI World', platform: 'BoursoBank PEA', category: 'Actions/ETF',
+        invested: 8500, currentValue: 9850, rate: 7.5, taxRate: 17.2, monthlyDCA: 250, status: 'Actif'
+      },
+      {
+        id: 'INV-02', name: 'Livret A', platform: 'Crédit Mutuel', category: 'Fonds euros / Livrets',
+        invested: 6000, currentValue: 6150, rate: 2.4, taxRate: 0, monthlyDCA: 0, status: 'Actif'
+      },
+      {
+        id: 'INV-03', name: 'Appartement T2 Locatif', platform: 'Banque Populaire', category: 'Immobilier/SCPI',
+        invested: 165000, currentValue: 178000, rate: 4.5, taxRate: 25, monthlyDCA: 0, status: 'Actif',
+        immo: {
+          apport: 20000,
+          fees: 13000,
+          rent: 790,
+          charges: 115,
+          loans: [
+            {
+              id: 'LN-01',
+              name: 'Prêt principal',
+              principal: 145000,
+              rate: 1.85,
+              years: 20,
+              insuranceMonthly: 28,
+              startDate: '2022-03',
+              customSchedule: null
+            }
+          ]
+        }
+      },
+      {
+        id: 'INV-04', name: 'Bitcoin (BTC)', platform: 'Ledger', category: 'Crypto',
+        invested: 1500, currentValue: 2250, rate: 10, taxRate: 30, monthlyDCA: 50, status: 'Actif'
+      }
+    ];
+
+    let investments = [];
+    let selectedStatus = 'ALL';
+    let taxViewMode = 'gross'; // 'gross' | 'net'
+    let breakdownMode = 'category';
+    let currentFormLoans = [];
+    let activeAmortContext = { invId: null, loanId: null, view: 'yearly' };
+
+    // --- 1. PERSISTANCE ---
+    function loadInvestments() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw === null) {
+          investments = JSON.parse(JSON.stringify(DEMO_INVESTMENTS));
+          persistInvestments();
+        } else {
+          investments = JSON.parse(raw);
+        }
+      } catch (e) {
+        investments = JSON.parse(JSON.stringify(DEMO_INVESTMENTS));
+      }
+    }
+
+    function persistInvestments() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(investments));
+      } catch (e) {
+        showToast('Erreur de sauvegarde locale');
+      }
+    }
+
+    // --- 2. MOTEUR D'AMORTISSEMENT DES PRÊTS ---
+    function getLoanSchedule(loan) {
+      if (Array.isArray(loan.customSchedule) && loan.customSchedule.length > 0) {
+        return loan.customSchedule;
+      }
+
+      const P = parseFloat(loan.principal) || 0;
+      const annualRate = (parseFloat(loan.rate) || 0) / 100;
+      const years = parseFloat(loan.years) || 1;
+      const n = Math.max(1, Math.round(years * 12));
+      const r = annualRate / 12;
+      const ins = parseFloat(loan.insuranceMonthly) || 0;
+
+      if (P <= 0) return [];
+
+      const basePayment = r > 0
+        ? (P * r) / (1 - Math.pow(1 + r, -n))
+        : P / n;
+
+      // Date de début
+      let startY = new Date().getFullYear();
+      let startM = new Date().getMonth(); // 0-11
+      if (loan.startDate) {
+        const parts = loan.startDate.split('-');
+        if (parts.length >= 2) {
+          startY = parseInt(parts[0]) || startY;
+          startM = (parseInt(parts[1]) || 1) - 1;
+        }
+      }
+
+      const rows = [];
+      let balance = P;
+
+      for (let i = 1; i <= n; i++) {
+        const d = new Date(startY, startM + (i - 1), 1);
+        const period = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+        const interest = balance * r;
+        let principalPaid = basePayment - interest;
+        if (principalPaid > balance || i === n) principalPaid = balance;
+        balance = Math.max(0, balance - principalPaid);
+
+        rows.push({
+          index: i,
+          period,
+          payment: principalPaid + interest + ins,
+          principal: principalPaid,
+          interest,
+          insurance: ins,
+          remaining: balance
+        });
+      }
+      return rows;
+    }
+
+    function getLoanSummaryToday(loan) {
+      const schedule = getLoanSchedule(loan);
+      const P = parseFloat(loan.principal) || 0;
+      if (schedule.length === 0) {
+        return { monthlyPayment: 0, paidPrincipal: 0, crd: P, isCustom: false };
+      }
+
+      const now = new Date();
+      const currentPeriod = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+
+      let paidPrincipal = 0;
+      let crd = P;
+      let currentRow = schedule[0];
+
+      for (const row of schedule) {
+        if (row.period <= currentPeriod) {
+          paidPrincipal += (parseFloat(row.principal) || 0);
+          crd = parseFloat(row.remaining) || 0;
+          currentRow = row;
+        }
+      }
+
+      const monthlyPayment = currentRow ? (parseFloat(currentRow.payment) || 0) : 0;
+      return {
+        monthlyPayment,
+        paidPrincipal,
+        crd: Math.max(0, crd),
+        isCustom: Array.isArray(loan.customSchedule) && loan.customSchedule.length > 0
+      };
+    }
+
+    function getImmoMetrics(inv) {
+      const immo = inv.immo;
+      if (!immo || inv.category !== 'Immobilier/SCPI') {
+        return { hasLoans: false, totalCRD: 0, totalPaid: 0, totalMonthlyPayment: 0, rent: 0, charges: 0, cashflow: 0, equity: getEffectiveValue(inv) };
+      }
+      const loans = Array.isArray(immo.loans) ? immo.loans : [];
+      let totalCRD = 0, totalPaid = 0, totalMonthlyPayment = 0;
+      loans.forEach(l => {
+        const s = getLoanSummaryToday(l);
+        totalCRD += s.crd;
+        totalPaid += s.paidPrincipal;
+        totalMonthlyPayment += s.monthlyPayment;
+      });
+      const rent = parseFloat(immo.rent) || 0;
+      const charges = parseFloat(immo.charges) || 0;
+      const cashflow = rent - totalMonthlyPayment - charges;
+      const equity = getEffectiveValue(inv) - totalCRD;
+
+      return {
+        hasLoans: loans.length > 0,
+        totalCRD,
+        totalPaid,
+        totalMonthlyPayment,
+        rent,
+        charges,
+        cashflow,
+        equity
+      };
+    }
+
+    // --- 3. CALCULS GLOBAUX PORTEFEUILLE ---
+    function getEffectiveValue(inv) {
+      const hasCurrent = inv.currentValue !== '' && inv.currentValue !== null && !isNaN(parseFloat(inv.currentValue));
+      return hasCurrent ? parseFloat(inv.currentValue) : (parseFloat(inv.invested) || 0);
+    }
+
+    function getPortfolioStats() {
+      let totalInvested = 0;
+      let totalCurrent = 0;
+      let totalCRD = 0;
+      let totalCashflow = 0;
+      let weightedGrossRateSum = 0;
+      let weightedNetRateSum = 0;
+      let weightedTaxSum = 0;
+      let totalAnnualGrossGain = 0;
+      let totalAnnualNetGain = 0;
+      let totalMonthlyDCA = 0;
+
+      investments.forEach(inv => {
+        if (inv.status !== 'Actif') return;
+        const invested = parseFloat(inv.invested) || 0;
+        const current = getEffectiveValue(inv);
+        const rate = parseFloat(inv.rate) || 0;
+        const tax = parseFloat(inv.taxRate) || 0;
+        const netRate = rate * (1 - tax / 100);
+        const dca = parseFloat(inv.monthlyDCA) || 0;
+        const im = getImmoMetrics(inv);
+
+        totalInvested += invested;
+        totalCurrent += current;
+        totalCRD += im.totalCRD;
+        if (inv.category === 'Immobilier/SCPI' && inv.immo) {
+          totalCashflow += im.cashflow;
+        }
+        weightedGrossRateSum += current * rate;
+        weightedNetRateSum += current * netRate;
+        weightedTaxSum += current * tax;
+        totalAnnualGrossGain += current * (rate / 100);
+        totalAnnualNetGain += current * (netRate / 100);
+        totalMonthlyDCA += dca;
+      });
+
+      const weightedGrossRate = totalCurrent > 0 ? weightedGrossRateSum / totalCurrent : 0;
+      const weightedNetRate = totalCurrent > 0 ? weightedNetRateSum / totalCurrent : 0;
+      const weightedTax = totalCurrent > 0 ? weightedTaxSum / totalCurrent : 0;
+      const gainAbs = totalCurrent - totalInvested;
+      const gainPct = totalInvested > 0 ? (gainAbs / totalInvested) * 100 : 0;
+      const netEquity = totalCurrent - totalCRD;
+
+      return {
+        totalInvested, totalCurrent, totalCRD, netEquity, totalCashflow,
+        weightedGrossRate, weightedNetRate, weightedTax,
+        totalAnnualGrossGain, totalAnnualNetGain,
+        totalMonthlyDCA, gainAbs, gainPct
+      };
+    }
+
+    function formatEuro(val, maxDecimals = 0) {
+      return new Intl.NumberFormat('fr-FR', {
+        style: 'currency',
+        currency: 'EUR',
+        minimumFractionDigits: maxDecimals === 0 ? 0 : 2,
+        maximumFractionDigits: maxDecimals
+      }).format(val || 0);
+    }
+
+    // --- 4. RENDU INTERFACE ---
+    function renderAll() {
+      renderKPIs();
+      renderPortfolio();
+      renderBreakdown();
+      renderProjection();
+    }
+
+    function setTaxView(mode) {
+      taxViewMode = mode;
+      const btnG = document.getElementById('toggleGross');
+      const btnN = document.getElementById('toggleNet');
+      if (mode === 'gross') {
+        btnG.className = 'flex-1 py-1.5 rounded-lg text-xs font-semibold transition bg-indigo-600 text-white shadow-xs';
+        btnN.className = 'flex-1 py-1.5 rounded-lg text-xs font-semibold transition text-slate-300 hover:text-white';
+      } else {
+        btnN.className = 'flex-1 py-1.5 rounded-lg text-xs font-semibold transition bg-emerald-600 text-white shadow-xs';
+        btnG.className = 'flex-1 py-1.5 rounded-lg text-xs font-semibold transition text-slate-300 hover:text-white';
+      }
+      renderKPIs();
+      syncProjectionRate();
+      renderProjection();
+      renderPortfolio();
+    }
+
+    function renderKPIs() {
+      const s = getPortfolioStats();
+      const isNet = taxViewMode === 'net';
+
+      document.getElementById('kpiNetEquity').textContent = formatEuro(s.netEquity, 0);
+      document.getElementById('kpiCurrentTotal').textContent = formatEuro(s.totalCurrent, 0);
+      document.getElementById('kpiInvestedTotal').textContent = formatEuro(s.totalInvested, 0);
+      document.getElementById('kpiTotalCRD').textContent = formatEuro(s.totalCRD, 0);
+      document.getElementById('kpiWeightedTax').textContent = `${s.weightedTax.toFixed(1).replace('.', ',')}%`;
+
+      const displayRate = isNet ? s.weightedNetRate : s.weightedGrossRate;
+      const displayAnnualGain = isNet ? s.totalAnnualNetGain : s.totalAnnualGrossGain;
+
+      document.getElementById('kpiRateLabel').textContent = isNet ? 'Rendement net' : 'Rendement brut';
+      document.getElementById('kpiWeightedRate').textContent = `${displayRate.toFixed(2).replace('.', ',')} %`;
+      document.getElementById('kpiGainModeTag').textContent = isNet ? '(net)' : '(brut)';
+      document.getElementById('kpiAnnualGain').textContent = formatEuro(displayAnnualGain, 0);
+      document.getElementById('kpiMonthlyGain').textContent = formatEuro(displayAnnualGain / 12, 0);
+
+      const badge = document.getElementById('kpiGainBadge');
+      const sign = s.gainAbs >= 0 ? '+' : '';
+      badge.textContent = `${sign}${s.gainPct.toFixed(1).replace('.', ',')}%`;
+      badge.className = s.gainAbs >= 0
+        ? 'px-1.5 py-0.5 rounded-md font-semibold text-[10px] bg-emerald-400/25 text-emerald-100'
+        : 'px-1.5 py-0.5 rounded-md font-semibold text-[10px] bg-rose-400/25 text-rose-100';
+    }
+
+    function renderPortfolio() {
+      const container = document.getElementById('investmentsListContainer');
+      const query = document.getElementById('searchInput').value.trim().toLowerCase();
+      const sortBy = document.getElementById('sortSelect').value;
+
+      let filtered = investments.filter(inv => {
+        const matchStatus = selectedStatus === 'ALL' || inv.status === selectedStatus;
+        const matchQuery = !query ||
+          inv.name.toLowerCase().includes(query) ||
+          inv.platform.toLowerCase().includes(query) ||
+          inv.category.toLowerCase().includes(query);
+        return matchStatus && matchQuery;
+      });
+
+      filtered.sort((a, b) => {
+        if (sortBy === 'value_desc') return getEffectiveValue(b) - getEffectiveValue(a);
+        if (sortBy === 'equity_desc') return getImmoMetrics(b).equity - getImmoMetrics(a).equity;
+        if (sortBy === 'rate_desc') return (parseFloat(b.rate) || 0) - (parseFloat(a.rate) || 0);
+        return a.name.localeCompare(b.name, 'fr');
+      });
+
+      document.getElementById('itemsCountLabel').textContent = `${filtered.length} ${filtered.length > 1 ? 'lignes' : 'ligne'}`;
+
+      if (filtered.length === 0) {
+        container.innerHTML = `
+          <div class="bg-white rounded-2xl p-8 text-center border border-dashed border-slate-300">
+            <p class="text-sm font-semibold text-slate-700">Aucun investissement</p>
+            <p class="text-xs text-slate-400 mt-1">Appuyez sur « + » pour en ajouter un.</p>
+          </div>`;
+        return;
+      }
+
+      container.innerHTML = filtered.map(inv => {
+        const meta = CATEGORIES_META[inv.category] || CATEGORIES_META['Autre'];
+        const isActif = inv.status === 'Actif';
+        const invested = parseFloat(inv.invested) || 0;
+        const current = getEffectiveValue(inv);
+        const gain = current - invested;
+        const gainPct = invested > 0 ? (gain / invested) * 100 : 0;
+        const rate = parseFloat(inv.rate) || 0;
+        const tax = parseFloat(inv.taxRate) || 0;
+        const netRate = rate * (1 - tax / 100);
+        const displayRate = taxViewMode === 'net' ? netRate : rate;
+        const im = getImmoMetrics(inv);
+        const isImmo = inv.category === 'Immobilier/SCPI' && inv.immo;
+
+        let immoBlock = '';
+        if (isImmo) {
+          const loans = Array.isArray(inv.immo.loans) ? inv.immo.loans : [];
+          const cfColor = im.cashflow >= 0 ? 'text-emerald-700 bg-emerald-50 border-emerald-200' : 'text-rose-700 bg-rose-50 border-rose-200';
+          immoBlock = `
+            <div class="mt-3 pt-2.5 border-t border-slate-100 space-y-2">
+              <div class="grid grid-cols-3 gap-1.5 text-[10px]">
+                <div class="bg-slate-50 rounded-lg p-1.5">
+                  <span class="text-slate-400 block">Équité nette</span>
+                  <strong class="text-slate-900">${formatEuro(im.equity, 0)}</strong>
+                </div>
+                <div class="bg-slate-50 rounded-lg p-1.5">
+                  <span class="text-slate-400 block">CRD total</span>
+                  <strong class="text-rose-600">${formatEuro(im.totalCRD, 0)}</strong>
+                </div>
+                <div class="rounded-lg p-1.5 border ${cfColor}">
+                  <span class="opacity-80 block">Cash-flow/m</span>
+                  <strong>${im.cashflow >= 0 ? '+' : ''}${formatEuro(im.cashflow, 0)}</strong>
+                </div>
+              </div>
+              ${loans.length > 0 ? `
+                <div class="flex flex-wrap gap-1.5">
+                  ${loans.map(l => `
+                    <button onclick="openAmortization('${inv.id}', '${l.id}')"
+                      class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-[10px] font-semibold transition">
+                      <span>📊 Amort. : ${escapeHtml(l.name || 'Prêt')}</span>
+                    </button>
+                  `).join('')}
+                </div>
+              ` : ''}
+            </div>
+          `;
+        }
+
+        return `
+          <div class="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-xs transition ${isActif ? '' : 'opacity-65 bg-slate-50'}">
+            <div class="flex items-start justify-between gap-3">
+              <div onclick="openInvestmentForm('${inv.id}')" class="flex-1 cursor-pointer min-w-0">
+                <div class="flex items-center gap-1.5 flex-wrap">
+                  <span class="text-[10px] font-semibold px-2 py-0.5 rounded-md ${meta.badge}">
+                    ${meta.emoji} ${escapeHtml(inv.category)}
+                  </span>
+                  <span class="text-[10px] font-medium px-2 py-0.5 rounded-md bg-slate-100 text-slate-600 truncate max-w-[130px]">
+                    ${escapeHtml(inv.platform)}
+                  </span>
+                </div>
+                <h3 class="font-bold text-slate-900 text-sm mt-1.5 truncate">${escapeHtml(inv.name)}</h3>
+                <div class="flex items-center gap-2 mt-1 text-[11px] text-slate-500 flex-wrap">
+                  <span>Taux ${taxViewMode === 'net' ? 'net' : 'brut'} : <strong class="${taxViewMode === 'net' ? 'text-emerald-600' : 'text-indigo-600'}">${displayRate.toFixed(1).replace('.', ',')}%</strong></span>
+                  <span>• Impôt : <strong class="text-amber-700">${tax.toFixed(1).replace('.', ',')}%</strong></span>
+                </div>
+              </div>
+
+              <div class="text-right flex flex-col items-end shrink-0">
+                <div onclick="openInvestmentForm('${inv.id}')" class="cursor-pointer">
+                  <div class="font-extrabold text-slate-900 text-base">${formatEuro(current, 0)}</div>
+                  <div class="text-[10px] font-semibold ${gain >= 0 ? 'text-emerald-600' : 'text-rose-600'}">
+                    ${gain >= 0 ? '+' : ''}${formatEuro(gain, 0)} (${gain >= 0 ? '+' : ''}${gainPct.toFixed(1).replace('.', ',')}%)
+                  </div>
+                </div>
+                <button onclick="toggleStatus('${inv.id}')"
+                  class="mt-2 inline-flex items-center gap-1 text-[10px] font-medium px-2 py-0.5 rounded-lg border transition
+                  ${isActif ? 'bg-emerald-50 border-emerald-200 text-emerald-700' : 'bg-slate-100 border-slate-200 text-slate-500'}">
+                  <span class="w-1.5 h-1.5 rounded-full ${isActif ? 'bg-emerald-500' : 'bg-slate-400'}"></span>
+                  ${isActif ? 'Actif' : 'Clôturé'}
+                </button>
+              </div>
+            </div>
+            ${immoBlock}
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderBreakdown() {
+      const container = document.getElementById('breakdownContainer');
+      const s = getPortfolioStats();
+
+      document.getElementById('summaryMonthlyDCA').textContent = `${formatEuro(s.totalMonthlyDCA, 0)}`;
+      document.getElementById('summaryAnnualDCA').textContent = `${formatEuro(s.totalMonthlyDCA * 12, 0)} / an`;
+      document.getElementById('summaryImmoCashflow').textContent = `${s.totalCashflow >= 0 ? '+' : ''}${formatEuro(s.totalCashflow, 0)}`;
+      document.getElementById('summaryImmoCRD').textContent = `CRD : ${formatEuro(s.totalCRD, 0)}`;
+
+      const groups = {};
+      let total = 0;
+
+      investments.forEach(inv => {
+        if (inv.status !== 'Actif') return;
+        const val = getEffectiveValue(inv);
+        const key = breakdownMode === 'category' ? inv.category : inv.platform;
+        groups[key] = (groups[key] || 0) + val;
+        total += val;
+      });
+
+      const sorted = Object.entries(groups).sort((a, b) => b[1] - a[1]);
+
+      if (sorted.length === 0) {
+        container.innerHTML = `<p class="text-xs text-slate-400 text-center py-4">Aucun investissement actif à afficher.</p>`;
+        return;
+      }
+
+      container.innerHTML = sorted.map(([label, value], idx) => {
+        const pct = total > 0 ? Math.round((value / total) * 100) : 0;
+        let barColor = PLATFORM_COLORS[idx % PLATFORM_COLORS.length];
+        let displayLabel = escapeHtml(label);
+
+        if (breakdownMode === 'category') {
+          const meta = CATEGORIES_META[label] || CATEGORIES_META['Autre'];
+          barColor = meta.bar;
+          displayLabel = `${meta.emoji} ${escapeHtml(label)}`;
+        }
+
+        return `
+          <div>
+            <div class="flex items-center justify-between text-xs mb-1">
+              <span class="font-semibold text-slate-800 truncate pr-2">${displayLabel}</span>
+              <span class="font-bold text-slate-900 shrink-0">${formatEuro(value, 0)} <span class="text-slate-400 font-normal">(${pct}%)</span></span>
+            </div>
+            <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
+              <div class="h-full ${barColor} rounded-full transition-all duration-300" style="width: ${pct}%"></div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // --- 5. PROJECTION INTÉRÊTS COMPOSÉS ---
+    function syncProjectionRate() {
+      const s = getPortfolioStats();
+      const rate = taxViewMode === 'net' ? s.weightedNetRate : s.weightedGrossRate;
+      document.getElementById('projRateInput').value = rate.toFixed(1);
+      document.getElementById('projMonthlyInput').value = Math.round(s.totalMonthlyDCA);
+      document.getElementById('projTaxModeNote').textContent = taxViewMode === 'net'
+        ? `Calculé en vue nette d'impôt (${s.weightedTax.toFixed(1)}% moy.)`
+        : 'Calculé en vue brute';
+    }
+
+    function setProjectionYears(years) {
+      document.getElementById('projYearsSlider').value = years;
+      renderProjection();
+    }
+
+    function renderProjection() {
+      const s = getPortfolioStats();
+      const years = parseInt(document.getElementById('projYearsSlider').value) || 10;
+      const annualRate = (parseFloat(document.getElementById('projRateInput').value) || 0) / 100;
+      const monthlyDCA = parseFloat(document.getElementById('projMonthlyInput').value) || 0;
+      const monthlyRate = annualRate / 12;
+
+      document.getElementById('projHorizonBadge').textContent = `${years} ${years > 1 ? 'ans' : 'an'}`;
+
+      let balance = s.netEquity;
+      let contributed = s.netEquity;
+      const points = [{ year: 0, balance, contributed }];
+
+      for (let y = 1; y <= years; y++) {
+        for (let m = 0; m < 12; m++) {
+          balance = balance * (1 + monthlyRate) + monthlyDCA;
+          contributed += monthlyDCA;
+        }
+        points.push({ year: y, balance, contributed });
+      }
+
+      const totalInterest = Math.max(0, balance - contributed);
+
+      document.getElementById('projFinalValue').textContent = formatEuro(balance, 0);
+      document.getElementById('projTotalContributed').textContent = formatEuro(contributed, 0);
+      document.getElementById('projTotalInterest').textContent = `+${formatEuro(totalInterest, 0)}`;
+
+      drawProjectionChart(points);
+    }
+
+    function drawProjectionChart(points) {
+      const wrapper = document.getElementById('projChartWrapper');
+      const W = 360, H = 145;
+      const padL = 10, padR = 10, padT = 14, padB = 22;
+      const maxVal = Math.max(...points.map(p => p.balance), 1);
+      const maxYear = points[points.length - 1].year || 1;
+
+      const x = yr => padL + (yr / maxYear) * (W - padL - padR);
+      const y = val => H - padB - (val / maxVal) * (H - padT - padB);
+
+      const lineBalance = points.map(p => `${x(p.year).toFixed(1)},${y(p.balance).toFixed(1)}`).join(' ');
+      const lineContrib = points.map(p => `${x(p.year).toFixed(1)},${y(p.contributed).toFixed(1)}`).join(' ');
+      const areaBalance = `${x(0)},${H - padB} ${lineBalance} ${x(maxYear)},${H - padB}`;
+
+      wrapper.innerHTML = `
+        <svg viewBox="0 0 ${W} ${H}" class="w-full h-full">
+          <defs>
+            <linearGradient id="areaGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#4f46e5" stop-opacity="0.28" />
+              <stop offset="100%" stop-color="#4f46e5" stop-opacity="0.02" />
+            </linearGradient>
+          </defs>
+          <line x1="${padL}" y1="${H - padB}" x2="${W - padR}" y2="${H - padB}" stroke="#cbd5e1" stroke-width="1" />
+          <polygon points="${areaBalance}" fill="url(#areaGrad)" />
+          <polyline fill="none" stroke="#94a3b8" stroke-width="2" stroke-dasharray="4 3" points="${lineContrib}" />
+          <polyline fill="none" stroke="#4f46e5" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" points="${lineBalance}" />
+          <circle cx="${x(maxYear)}" cy="${y(points[points.length - 1].balance)}" r="4" fill="#4f46e5" stroke="#fff" stroke-width="1.5" />
+          <text x="${padL}" y="${H - 5}" font-size="10" fill="#64748b">Auj.</text>
+          <text x="${W - padR}" y="${H - 5}" font-size="10" fill="#64748b" text-anchor="end">+${maxYear} ans</text>
+        </svg>
+      `;
+    }
+
+    // --- 6. FORMULAIRE INVESTISSEMENT & MULTI-PRÊTS ---
+    function toggleImmoSection() {
+      const cat = document.getElementById('fieldCategory').value;
+      const section = document.getElementById('immoSection');
+      if (cat === 'Immobilier/SCPI') {
+        section.classList.remove('hidden');
+      } else {
+        section.classList.add('hidden');
+      }
+    }
+
+    function renderFormLoans() {
+      const container = document.getElementById('loansFormContainer');
+      if (currentFormLoans.length === 0) {
+        container.innerHTML = `<p class="text-[11px] text-slate-500 italic">Aucun prêt associé pour l'instant.</p>`;
+        return;
+      }
+
+      container.innerHTML = currentFormLoans.map((l, idx) => `
+        <div class="bg-white rounded-xl p-3 border border-slate-200 space-y-2 relative">
+          <div class="flex items-center justify-between gap-2">
+            <input type="text" value="${escapeHtml(l.name)}" oninput="updateLoanField(${idx}, 'name', this.value)"
+              placeholder="Nom du prêt (ex. Prêt principal)"
+              class="flex-1 text-xs font-bold text-slate-900 bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5" />
+            <button type="button" onclick="removeLoanFromForm(${idx})" class="text-rose-500 hover:bg-rose-50 p-1 rounded-lg text-xs font-bold">✕</button>
+          </div>
+          <div class="grid grid-cols-3 gap-2">
+            <div>
+              <label class="text-[10px] text-slate-500 block">Capital (€)</label>
+              <input type="number" step="1" min="0" value="${l.principal}" oninput="updateLoanField(${idx}, 'principal', parseFloat(this.value)||0)"
+                class="w-full text-xs font-semibold bg-slate-50 border border-slate-200 rounded-lg px-2 py-1.5" />
+            </div>
+            <div>
+              <label class="text-[10px] text-slate-500 block">Taux (%)</label>
+              <input type="number" step="0.01" min="0" value="${l.rate}" oninput="updateLoanField(${idx}, 'rate', parseFloat(this.value)||0)"
+                class="w-full text-xs font-semibold bg-slate-50 border border-slate-200 rounded-lg px-2 py-1.5" />
+            </div>
+            <div>
+              <label class="text-[10px] text-slate-500 block">Durée (ans)</label>
+              <input type="number" step="1" min="1" value="${l.years}" oninput="updateLoanField(${idx}, 'years', parseFloat(this.value)||1)"
+                class="w-full text-xs font-semibold bg-slate-50 border border-slate-200 rounded-lg px-2 py-1.5" />
+            </div>
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="text-[10px] text-slate-500 block">Assurance (€/mois)</label>
+              <input type="number" step="0.1" min="0" value="${l.insuranceMonthly || 0}" oninput="updateLoanField(${idx}, 'insuranceMonthly', parseFloat(this.value)||0)"
+                class="w-full text-xs bg-slate-50 border border-slate-200 rounded-lg px-2 py-1.5" />
+            </div>
+            <div>
+              <label class="text-[10px] text-slate-500 block">1re échéance</label>
+              <input type="month" value="${l.startDate || ''}" oninput="updateLoanField(${idx}, 'startDate', this.value)"
+                class="w-full text-xs bg-slate-50 border border-slate-200 rounded-lg px-2 py-1.5" />
+            </div>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function addLoanToForm() {
+      const now = new Date();
+      const ym = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+      currentFormLoans.push({
+        id: 'LN-' + Date.now().toString().slice(-5),
+        name: `Prêt #${currentFormLoans.length + 1}`,
+        principal: 100000,
+        rate: 3.5,
+        years: 20,
+        insuranceMonthly: 20,
+        startDate: ym,
+        customSchedule: null
+      });
+      renderFormLoans();
+    }
+
+    function updateLoanField(idx, field, val) {
+      if (currentFormLoans[idx]) currentFormLoans[idx][field] = val;
+    }
+
+    function removeLoanFromForm(idx) {
+      currentFormLoans.splice(idx, 1);
+      renderFormLoans();
+    }
+
+    function openInvestmentForm(id = null) {
+      const form = document.getElementById('investmentForm');
+      form.reset();
+      const delBtn = document.getElementById('btnDeleteInvestment');
+
+      if (id) {
+        const inv = investments.find(item => item.id === id);
+        if (!inv) return;
+        document.getElementById('formModalTitle').textContent = 'Modifier l\'investissement';
+        document.getElementById('fieldId').value = inv.id;
+        document.getElementById('fieldName').value = inv.name;
+        document.getElementById('fieldPlatform').value = inv.platform;
+        document.getElementById('fieldCategory').value = inv.category;
+        document.getElementById('fieldStatus').value = inv.status;
+        document.getElementById('fieldInvested').value = inv.invested;
+        document.getElementById('fieldCurrentValue').value = inv.currentValue ?? '';
+        document.getElementById('fieldRate').value = inv.rate;
+        document.getElementById('fieldTaxRate').value = inv.taxRate ?? 0;
+        document.getElementById('fieldMonthlyDCA').value = inv.monthlyDCA || '';
+
+        const immo = inv.immo || {};
+        document.getElementById('fieldApport').value = immo.apport || '';
+        document.getElementById('fieldFees').value = immo.fees || '';
+        document.getElementById('fieldRent').value = immo.rent || '';
+        document.getElementById('fieldCharges').value = immo.charges || '';
+        currentFormLoans = Array.isArray(immo.loans) ? JSON.parse(JSON.stringify(immo.loans)) : [];
+        delBtn.classList.remove('hidden');
+      } else {
+        document.getElementById('formModalTitle').textContent = 'Nouvel investissement';
+        document.getElementById('fieldId').value = '';
+        document.getElementById('fieldStatus').value = 'Actif';
+        document.getElementById('fieldTaxRate').value = 17.2;
+        currentFormLoans = [];
+        delBtn.classList.add('hidden');
+      }
+
+      toggleImmoSection();
+      renderFormLoans();
+      openModal('investmentModal');
+    }
+
+    function saveInvestment(e) {
+      e.preventDefault();
+      const existingId = document.getElementById('fieldId').value;
+      const category = document.getElementById('fieldCategory').value;
+      const rawCurrent = document.getElementById('fieldCurrentValue').value;
+
+      const payload = {
+        id: existingId || 'INV-' + Date.now().toString().slice(-5),
+        name: document.getElementById('fieldName').value.trim(),
+        platform: document.getElementById('fieldPlatform').value.trim(),
+        category,
+        status: document.getElementById('fieldStatus').value,
+        invested: parseFloat(document.getElementById('fieldInvested').value) || 0,
+        currentValue: rawCurrent === '' ? '' : parseFloat(rawCurrent),
+        rate: parseFloat(document.getElementById('fieldRate').value) || 0,
+        taxRate: parseFloat(document.getElementById('fieldTaxRate').value) || 0,
+        monthlyDCA: parseFloat(document.getElementById('fieldMonthlyDCA').value) || 0
+      };
+
+      if (category === 'Immobilier/SCPI') {
+        payload.immo = {
+          apport: parseFloat(document.getElementById('fieldApport').value) || 0,
+          fees: parseFloat(document.getElementById('fieldFees').value) || 0,
+          rent: parseFloat(document.getElementById('fieldRent').value) || 0,
+          charges: parseFloat(document.getElementById('fieldCharges').value) || 0,
+          loans: currentFormLoans
+        };
+      }
+
+      if (existingId) {
+        const idx = investments.findIndex(i => i.id === existingId);
+        if (idx !== -1) investments[idx] = payload;
+        showToast('Investissement mis à jour');
+      } else {
+        investments.unshift(payload);
+        showToast('Investissement ajouté');
+      }
+
+      persistInvestments();
+      closeModal('investmentModal');
+      syncProjectionRate();
+      renderAll();
+    }
+
+    // --- 7. MODALE TABLEAU D'AMORTISSEMENT ---
+    function openAmortization(invId, loanId) {
+      activeAmortContext = { invId, loanId, view: 'yearly' };
+      renderAmortizationModal();
+      openModal('amortModal');
+    }
+
+    function setAmortView(view) {
+      activeAmortContext.view = view;
+      renderAmortizationModal();
+    }
+
+    function renderAmortizationModal() {
+      const inv = investments.find(i => i.id === activeAmortContext.invId);
+      if (!inv || !inv.immo) return;
+      const loan = (inv.immo.loans || []).find(l => l.id === activeAmortContext.loanId);
+      if (!loan) return;
+
+      const schedule = getLoanSchedule(loan);
+      const summary = getLoanSummaryToday(loan);
+
+      document.getElementById('amortTitle').textContent = loan.name || 'Tableau d\'amortissement';
+      document.getElementById('amortSubtitle').textContent = `${inv.name} • ${formatEuro(loan.principal, 0)} à ${loan.rate}% sur ${loan.years} ans`;
+      document.getElementById('amortMonthly').textContent = formatEuro(summary.monthlyPayment, 2);
+      document.getElementById('amortPaid').textContent = formatEuro(summary.paidPrincipal, 0);
+      document.getElementById('amortCRD').textContent = formatEuro(summary.crd, 0);
+
+      document.getElementById('btnAmortYearly').className = activeAmortContext.view === 'yearly'
+        ? 'px-3 py-1 text-[11px] font-semibold rounded-lg bg-white text-slate-900 shadow-xs'
+        : 'px-3 py-1 text-[11px] font-semibold rounded-lg text-slate-500';
+      document.getElementById('btnAmortMonthly').className = activeAmortContext.view === 'monthly'
+        ? 'px-3 py-1 text-[11px] font-semibold rounded-lg bg-white text-slate-900 shadow-xs'
+        : 'px-3 py-1 text-[11px] font-semibold rounded-lg text-slate-500';
+
+      const srcBadge = document.getElementById('amortSourceBadge');
+      const clearBtn = document.getElementById('btnClearCustomAmort');
+      if (summary.isCustom) {
+        srcBadge.classList.remove('hidden');
+        clearBtn.classList.remove('hidden');
+      } else {
+        srcBadge.classList.add('hidden');
+        clearBtn.classList.add('hidden');
+      }
+
+      const now = new Date();
+      const currentYM = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+      const currentY = String(now.getFullYear());
+      const tbody = document.getElementById('amortTableBody');
+
+      if (activeAmortContext.view === 'yearly') {
+        const yearly = {};
+        schedule.forEach(row => {
+          const yr = String(row.period).slice(0, 4);
+          if (!yearly[yr]) yearly[yr] = { year: yr, principal: 0, interest: 0, remaining: row.remaining };
+          yearly[yr].principal += parseFloat(row.principal) || 0;
+          yearly[yr].interest += parseFloat(row.interest) || 0;
+          yearly[yr].remaining = parseFloat(row.remaining) || 0;
+        });
+
+        tbody.innerHTML = Object.values(yearly).map(y => `
+          <tr class="${y.year === currentY ? 'bg-indigo-50 font-semibold' : ''}">
+            <td class="px-2.5 py-2">${y.year}${y.year === currentY ? ' ★' : ''}</td>
+            <td class="px-2 py-2 text-right text-emerald-700">${formatEuro(y.principal, 0)}</td>
+            <td class="px-2 py-2 text-right text-slate-500">${formatEuro(y.interest, 0)}</td>
+            <td class="px-2.5 py-2 text-right font-semibold">${formatEuro(y.remaining, 0)}</td>
+          </tr>
+        `).join('');
+      } else {
+        tbody.innerHTML = schedule.map(r => `
+          <tr class="${r.period === currentYM ? 'bg-indigo-50 font-semibold' : ''}">
+            <td class="px-2.5 py-1.5">${r.period}${r.period === currentYM ? ' ★' : ''}</td>
+            <td class="px-2 py-1.5 text-right text-emerald-700">${formatEuro(r.principal, 0)}</td>
+            <td class="px-2 py-1.5 text-right text-slate-500">${formatEuro(r.interest, 0)}</td>
+            <td class="px-2.5 py-1.5 text-right font-semibold">${formatEuro(r.remaining, 0)}</td>
+          </tr>
+        `).join('');
+      }
+    }
+
+    function importAmortizationCSV(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const inv = investments.find(i => i.id === activeAmortContext.invId);
+      if (!inv || !inv.immo) return;
+      const loan = (inv.immo.loans || []).find(l => l.id === activeAmortContext.loanId);
+      if (!loan) return;
+
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        try {
+          const lines = e.target.result.split(/\r?\n/).filter(l => l.trim() !== '');
+          if (lines.length < 2) throw new Error('Fichier vide');
+          const sep = lines[0].includes(';') ? ';' : ',';
+          const customRows = [];
+
+          for (let i = 1; i < lines.length; i++) {
+            const cols = lines[i].split(sep).map(v => v.replace(/^"|"$/g, '').trim());
+            if (cols.length >= 4) {
+              // Format attendu : Periode (AAAA-MM ou date); Capital; Interets; Restant_du (; Mensualite)
+              const principal = parseFloat((cols[1] || '0').replace(/\s/g, '').replace(',', '.')) || 0;
+              const interest = parseFloat((cols[2] || '0').replace(/\s/g, '').replace(',', '.')) || 0;
+              const remaining = parseFloat((cols[3] || '0').replace(/\s/g, '').replace(',', '.')) || 0;
+              const payment = cols[4] ? (parseFloat(cols[4].replace(/\s/g, '').replace(',', '.')) || (principal + interest)) : (principal + interest);
+              customRows.push({
+                index: i,
+                period: cols[0].slice(0, 7),
+                principal,
+                interest,
+                insurance: 0,
+                remaining,
+                payment
+              });
+            }
+          }
+
+          if (customRows.length > 0) {
+            loan.customSchedule = customRows;
+            persistInvestments();
+            renderAmortizationModal();
+            renderAll();
+            showToast(`${customRows.length} échéances importées`);
+          } else {
+            showToast('Format CSV non reconnu');
+          }
+        } catch (err) {
+          showToast('Erreur lecture CSV amortissement');
+        }
+        event.target.value = '';
+      };
+      reader.readAsText(file, 'UTF-8');
+    }
+
+    function clearCustomAmortization() {
+      const inv = investments.find(i => i.id === activeAmortContext.invId);
+      if (!inv || !inv.immo) return;
+      const loan = (inv.immo.loans || []).find(l => l.id === activeAmortContext.loanId);
+      if (!loan) return;
+      loan.customSchedule = null;
+      persistInvestments();
+      renderAmortizationModal();
+      renderAll();
+      showToast('Calcul automatique restauré');
+    }
+
+    // --- 8. EXPORT / IMPORT CSV GLOBAL ---
+    function exportToCSV() {
+      const headers = ['ID', 'Nom', 'Plateforme', 'Categorie', 'Montant_Investi', 'Valeur_Actuelle', 'Taux_Brut', 'Taux_Imposition', 'Versement_Mensuel', 'Statut', 'Immo_JSON'];
+      const rows = investments.map(i => [
+        i.id,
+        `"${(i.name || '').replace(/"/g, '""')}"`,
+        `"${(i.platform || '').replace(/"/g, '""')}"`,
+        i.category,
+        (parseFloat(i.invested) || 0).toFixed(2).replace('.', ','),
+        i.currentValue === '' || i.currentValue === null ? '' : (parseFloat(i.currentValue) || 0).toFixed(2).replace('.', ','),
+        (parseFloat(i.rate) || 0).toFixed(2).replace('.', ','),
+        (parseFloat(i.taxRate) || 0).toFixed(2).replace('.', ','),
+        (parseFloat(i.monthlyDCA) || 0).toFixed(2).replace('.', ','),
+        i.status,
+        i.immo ? `"${JSON.stringify(i.immo).replace(/"/g, '""')}"` : ''
+      ].join(';'));
+
+      const csvContent = '\uFEFF' + [headers.join(';'), ...rows].join('\n');
+      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'investissements.csv';
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('Export investissements.csv téléchargé');
+    }
+
+    function importFromCSV(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        try {
+          const text = e.target.result;
+          const lines = text.split(/\r?\n/).filter(l => l.trim() !== '');
+          if (lines.length < 2) throw new Error('Fichier vide');
+          const sep = lines[0].includes(';') ? ';' : ',';
+          const imported = [];
+
+          for (let i = 1; i < lines.length; i++) {
+            // Découpage respectant les guillemets pour le JSON immobilier
+            const cols = lines[i].match(/(".*?"|[^;,\r\n]+)(?=\s*[;,]|$)/g) || [];
+            const clean = cols.map(v => v.replace(/^"|"$/g, '').replace(/""/g, '"').trim());
+            if (clean.length >= 6 && clean[1]) {
+              let immoObj = undefined;
+              if (clean[10]) {
+                try { immoObj = JSON.parse(clean[10]); } catch (_) {}
+              }
+              const curRaw = clean[5] || '';
+              imported.push({
+                id: clean[0] || 'INV-' + i,
+                name: clean[1],
+                platform: clean[2] || 'Compte perso',
+                category: CATEGORIES_META[clean[3]] ? clean[3] : 'Autre',
+                invested: parseFloat((clean[4] || '0').replace(',', '.')) || 0,
+                currentValue: curRaw === '' ? '' : (parseFloat(curRaw.replace(',', '.')) || 0),
+                rate: parseFloat((clean[6] || '0').replace(',', '.')) || 0,
+                taxRate: parseFloat((clean[7] || '0').replace(',', '.')) || 0,
+                monthlyDCA: parseFloat((clean[8] || '0').replace(',', '.')) || 0,
+                status: clean[9] === 'Clôturé' ? 'Clôturé' : 'Actif',
+                ...(immoObj ? { immo: immoObj } : {})
+              });
+            }
+          }
+
+          if (imported.length > 0) {
+            investments = imported;
+            persistInvestments();
+            syncProjectionRate();
+            renderAll();
+            showToast(`${imported.length} investissements importés`);
+          } else {
+            showToast('Aucune ligne valide trouvée');
+          }
+        } catch (err) {
+          showToast('Erreur de lecture du CSV');
+        }
+        event.target.value = '';
+      };
+      reader.readAsText(file, 'UTF-8');
+    }
+
+    // --- 9. NAVIGATION & UTILITAIRES ---
+    function switchTab(tab) {
+      const views = {
+        portfolio: document.getElementById('viewPortfolio'),
+        breakdown: document.getElementById('viewBreakdown'),
+        projection: document.getElementById('viewProjection')
+      };
+      const buttons = {
+        portfolio: document.getElementById('navPortfolio'),
+        breakdown: document.getElementById('navBreakdown'),
+        projection: document.getElementById('navProjection')
+      };
+      Object.keys(views).forEach(k => {
+        if (k === tab) {
+          views[k].classList.remove('hidden');
+          buttons[k].classList.replace('text-slate-400', 'text-indigo-600');
+        } else {
+          views[k].classList.add('hidden');
+          buttons[k].classList.replace('text-indigo-600', 'text-slate-400');
+        }
+      });
+      if (tab === 'projection') {
+        syncProjectionRate();
+        renderProjection();
+      } else if (tab === 'breakdown') {
+        renderBreakdown();
+      }
+    }
+
+    function setStatusFilter(status) {
+      selectedStatus = status;
+      document.querySelectorAll('.status-tab').forEach(btn => {
+        btn.className = btn.dataset.status === status
+          ? 'status-tab px-3 py-1 rounded-lg font-medium transition bg-white text-slate-900 shadow-xs'
+          : 'status-tab px-3 py-1 rounded-lg font-medium transition text-slate-600';
+      });
+      renderPortfolio();
+    }
+
+    function setBreakdownMode(mode) {
+      breakdownMode = mode;
+      const btnCat = document.getElementById('btnBreakCat');
+      const btnPlat = document.getElementById('btnBreakPlat');
+      const title = document.getElementById('breakdownTitle');
+      if (mode === 'category') {
+        btnCat.className = 'flex-1 py-2 text-xs font-semibold rounded-lg transition bg-white text-slate-900 shadow-xs';
+        btnPlat.className = 'flex-1 py-2 text-xs font-semibold rounded-lg transition text-slate-500';
+        title.textContent = "Répartition par classe d'actif";
+      } else {
+        btnPlat.className = 'flex-1 py-2 text-xs font-semibold rounded-lg transition bg-white text-slate-900 shadow-xs';
+        btnCat.className = 'flex-1 py-2 text-xs font-semibold rounded-lg transition text-slate-500';
+        title.textContent = 'Répartition par plateforme / compte';
+      }
+      renderBreakdown();
+    }
+
+    function toggleStatus(id) {
+      const idx = investments.findIndex(i => i.id === id);
+      if (idx === -1) return;
+      investments[idx].status = investments[idx].status === 'Actif' ? 'Clôturé' : 'Actif';
+      persistInvestments();
+      syncProjectionRate();
+      renderAll();
+      showToast(investments[idx].status === 'Actif' ? 'Investissement activé' : 'Investissement clôturé');
+    }
+
+    function askDeleteConfirmation() { openModal('confirmDeleteModal'); }
+
+    function confirmDeleteInvestment() {
+      const id = document.getElementById('fieldId').value;
+      if (id) {
+        investments = investments.filter(i => i.id !== id);
+        persistInvestments();
+        syncProjectionRate();
+        renderAll();
+        showToast('Investissement supprimé');
+      }
+      closeModal('confirmDeleteModal');
+      closeModal('investmentModal');
+    }
+
+    function resetDemoData() {
+      investments = JSON.parse(JSON.stringify(DEMO_INVESTMENTS));
+      persistInvestments();
+      syncProjectionRate();
+      renderAll();
+      closeModal('optionsModal');
+      showToast('Exemples restaurés');
+    }
+
+    function clearAllData() {
+      investments = [];
+      persistInvestments();
+      syncProjectionRate();
+      renderAll();
+      closeModal('optionsModal');
+      showToast('Portefeuille vidé');
+    }
+
+    function openModal(id) { document.getElementById(id).classList.remove('hidden'); }
+    function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
+
+    function escapeHtml(str) {
+      return String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    let toastTimer;
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.add('hidden'), 2600);
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      loadInvestments();
+      syncProjectionRate();
+      renderAll();
+    });
+  </script>
+</body>
+</html>
